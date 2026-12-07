@@ -1,0 +1,15 @@
+// ネットワーク設定（ここだけ書き換える）
+#pragma once
+
+// 自宅などの 2.4GHz Wi-Fi（5GHz は不可）
+#define WIFI_SSID   "your-ssid"
+#define WIFI_PASS   "your-password"
+
+// mDNS 名: http://testercam.local/
+#define HOSTNAME    "testercam"
+
+// 上記 Wi-Fi に接続できなかった場合の AP モード（http://192.168.4.1/）
+#define AP_SSID     "TesterCam"
+#define AP_PASS     "testercam"   // 8文字以上
+
+#define WIFI_CONNECT_TIMEOUT_MS 15000

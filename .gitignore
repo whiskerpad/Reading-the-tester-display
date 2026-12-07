@@ -1,0 +1,9 @@
+# Wi-Fi のパスワードを含むため公開しない（config.h.example をコピーして作る）
+firmware/*/config.h
+
+# 撮影画像・作業ファイル
+captures/
+_sheet_*.jpg
+__pycache__/
+*.pyc
+*.crdownload

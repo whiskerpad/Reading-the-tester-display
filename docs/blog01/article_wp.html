@@ -1,0 +1,419 @@
+<!-- wp:paragraph -->
+<p>テスターで電圧を測るとき、プローブを両手で持つと、本体の液晶を見るために視線を外す必要があります。盤の奥や高い場所で測るときは、これがやりにくい。そこで、テスターの液晶を小さなカメラで読み取り、数値だけを手元の OLED に表示する装置を作っています。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>このシリーズの 1 本目では、次のところまでをまとめます。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>液晶を読み取る送信機（カメラを液晶の真上に置く形から、ミラーで横から撮る形に変更）</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>液晶への照明の反射と、その対策</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>画像から数字を読み取る仕組み</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>ブレッドボードに組んだ受信機で、OLED に値が出るところまで</li>
+<!-- /wp:list-item -->
+</ul>
+<!-- /wp:list -->
+
+<!-- wp:quote -->
+<blockquote class="wp-block-quote"><!-- wp:paragraph -->
+<p>注意：この表示は補助です。活線かどうかの判断など、安全に関わる確認はテスター本体の表示で行ってください。</p>
+<!-- /wp:paragraph --></blockquote>
+<!-- /wp:quote -->
+
+<!-- wp:separator -->
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+<!-- /wp:separator -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">作っているもの</h2>
+<!-- /wp:heading -->
+
+<!-- wp:code -->
+<pre class="wp-block-code"><code>[HIOKI 3244-60] ← ミラー越しに撮影 ← [AtomS3R-CAM：読み取り]  ))) ESP-NOW )))  [XIAO ESP32C3 ＋ OLED：表示]</code></pre>
+<!-- /wp:code -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>テスターの液晶を AtomS3R-CAM で撮影し、AtomS3R の中で数値を読み取る</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>読み取った値を ESP-NOW（ESP32 どうしの無線通信）で送る</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>XIAO ESP32C3 で受信し、OLED に表示する</li>
+<!-- /wp:list-item -->
+</ul>
+<!-- /wp:list -->
+
+<!-- wp:paragraph -->
+<p>【写真：ミラー式の筐体に入れた送信機とテスター】</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">使った部品</h3>
+<!-- /wp:heading -->
+
+<!-- wp:table -->
+<figure class="wp-block-table"><table><thead><tr><th>部品</th><th>用途</th></tr></thead><tbody><tr><td>HIOKI 3244-60 カードハイテスタ</td><td>読み取り対象（直流・交流電圧のみ対応）</td></tr><tr><td>M5Stack AtomS3R カメラキット（GC0308 版）</td><td>撮影と読み取り、送信</td></tr><tr><td>ミラー</td><td>液晶の像を横に曲げる（45°）</td></tr><tr><td>砲弾型の白色 LED 2 個</td><td>液晶の照明</td></tr><tr><td>白色フィラメントで印刷した円筒（壁の厚み 1mm）</td><td>LED の光を広げる</td></tr><tr><td>Seeed XIAO ESP32C3</td><td>受信</td></tr><tr><td>SSD1306 OLED 128×64（I2C）</td><td>表示</td></tr><tr><td>ブレッドボード、ジャンパ線</td><td>受信機の配線</td></tr></tbody></table></figure>
+<!-- /wp:table -->
+
+<!-- wp:paragraph -->
+<p>開発環境は Arduino IDE です。送信機は M5Stack ボード（M5AtomS3R、PSRAM 有効）、受信機は esp32 by Espressif（XIAO_ESP32C3）と U8g2 ライブラリを使っています。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:separator -->
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+<!-- /wp:separator -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">真正面から撮る形では厚すぎた</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>最初は、カメラを液晶の真上に置いて、真正面から撮っていました。固定焦点のカメラなので、ピントが合う距離が決まっていて、液晶からカメラまで約 60mm 必要でした。この距離がそのまま筐体の厚みになります。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>テスター本体は体に装着して使う予定なので、この厚みでは持ち歩きに向きません。そこで、液晶の上に 45° のミラーを置き、カメラを寝かせて横から撮る形に変えました。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:image {"sizeSlug":"large"} -->
+<figure class="wp-block-image size-large"><img src="https://survivor2026fire.com/wp-content/uploads/2026/12/fig_layout.png" alt="カメラの置き方"/><figcaption class="wp-element-caption">カメラの置き方</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:paragraph -->
+<p>ミラーを通すと像が左右反転します。これはカメラ側の左右反転の設定（hmirror）で戻しているので、読み取りのプログラムは反転を意識しなくて済みます。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>AtomS3R-CAM の USB 端子は、今の向きだと液晶と同じ方向を向いてしまいます。USB ケーブルを挿すと、ミラーで薄くした意味がなくなります。そのため、電源は 4 ピンの端子（赤＝5V、黒＝GND）から入れる予定です。プログラムの書き込みのときだけ USB を挿します。USB と 4 ピン側の 5V を同時につなぐと、PC 側に電流が流れ込むおそれがあるので、同時にはつながないようにします。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:separator -->
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+<!-- /wp:separator -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">画角と照明の調整</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>ミラーにしてから、何度か撮り直しています。下の 6 枚は、そのときにカメラに写った画像です（480×320）。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:image {"sizeSlug":"large"} -->
+<figure class="wp-block-image size-large"><img src="https://survivor2026fire.com/wp-content/uploads/2026/12/fig_history.png" alt="カメラに写った液晶の移り変わり"/><figcaption class="wp-element-caption">カメラに写った液晶の移り変わり</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li><strong>②</strong>：液晶が画面の下に寄り、液晶の下端と左端のマイナス符号が画面からはみ出していました。マイナス符号が切れたまま読むと、<code>-09.18</code> を <code>09.18</code> と読んでしまうので、符号の位置が画面からはみ出しているときは値を出さないようにしています。</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li><strong>③</strong>：ピントが甘く、液晶の左側の桁が薄く写りました。ミラーを通した分、カメラから液晶までの距離が変わったためです。</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li><strong>④⑤</strong>：照明を足すと、今度は液晶の表面に光が反射しました。</li>
+<!-- /wp:list-item -->
+</ul>
+<!-- /wp:list -->
+
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">反射で、液晶の下半分の数字が薄くなる</h3>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>⑤ の画像で、明るさを測ってみました。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:image {"sizeSlug":"large"} -->
+<figure class="wp-block-image size-large"><img src="https://survivor2026fire.com/wp-content/uploads/2026/12/fig_glare.png" alt="反射が乗った画像の明るさ"/><figcaption class="wp-element-caption">反射が乗った画像の明るさ</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:paragraph -->
+<p>背景と文字の明るさの差は、液晶の上側でも下側でも同じくらいです。ただ、下側は反射の光が背景にも文字にも同じだけ足されて、全体が明るくなっています。読み取りでは「背景に対して文字がどれだけ暗いか」を比で見ているので、下側では文字が薄いと判断されます。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>実際に、1〜2 桁目の下半分のセグメントが消えていると判定され、<code>0</code> の左下が消えて <code>7</code> の形になる、といったことが起きました。この場合は「先頭の桁が 0〜4 以外なら無効」という確認で値を出さずに済みましたが、<code>8</code> の左下だけが消えると <code>9</code> になり、確認では防げません。照明は、明るさよりも反射が入らないことが重要でした。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">白い円筒に LED を差し込んで、光を広げる</h3>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>最終的には、3D プリンタで白色のフィラメントを使い、壁の厚みが 1mm の円筒を作りました。円筒の両端から砲弾型の LED を差し込んでいます。円筒の壁を光が通るときに広がるので、円筒全体がぼんやり光ります。LED を液晶に直接向けていたときのような強い反射は出にくくなりました。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:image {"sizeSlug":"large"} -->
+<figure class="wp-block-image size-large"><img src="https://survivor2026fire.com/wp-content/uploads/2026/12/fig_light.png" alt="照明の置き方"/><figcaption class="wp-element-caption">照明の置き方</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:paragraph -->
+<p>【写真：白色フィラメントの円筒と、両端に差し込んだ砲弾型 LED】</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>【写真：円筒の照明で撮った液晶の画像】</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>LED は、AtomS3R の 3.3V ピンに抵抗なしで直接つないだところ、明るさが落ちてしまったことがあります。LED は抵抗を通して点灯させています。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:separator -->
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+<!-- /wp:separator -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">画像から数字を読み取る仕組み</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>ここからは、AtomS3R の中で 1 枚の画像から数値を出すまでの流れです。汎用の文字認識は使わず、7 セグメントの各位置が暗いかどうかを調べています。表示の形式（4 桁、最大 4199）が決まっているためです。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>なお、このカメラ（GC0308）は JPEG で出力できないので、RGB565 という形式で受け取り、白黒の濃淡画像に変換してから処理しています。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:image {"sizeSlug":"large"} -->
+<figure class="wp-block-image size-large"><img src="https://survivor2026fire.com/wp-content/uploads/2026/12/pipeline_20261202_131157_770.png" alt="処理の流れ"/><figcaption class="wp-element-caption">処理の流れ</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:list {"ordered":true} -->
+<ol class="wp-block-list"><!-- wp:list-item -->
+<li><strong>グレー画像にする</strong><br>カメラの画像（480×320）を、白黒の濃淡画像にします。</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li><strong>「濃さ」を求める</strong><br>各画素について、まわりの背景と比べてどれだけ暗いかを計算します。照明のムラで画面の場所によって明るさが違っても、数字の部分が濃く出ます。上で書いた反射の問題は、この「比」が下がることで起きていました。</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li><strong>暗い画素を決める</strong><br>濃さが 30% を超える画素を「暗い画素」とします（図の③では黒）。</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li><strong>桁の枠を当てはめる</strong><br>「4 桁の数字が、この間隔・この大きさで並んでいる」という枠を、位置と大きさを変えながら当てはめ、一番よく合う位置を探します。</li>
+<!-- /wp:list-item -->
+</ol>
+<!-- /wp:list -->
+
+<!-- wp:paragraph -->
+<p>最初の筐体では、液晶の下端の暗い帯が数字の下端にちょうど接していたので、その帯を位置合わせの基準にしていました。ミラーの筐体では、数字と暗い帯の間に液晶の窓の枠や影が入り、この方法では数字の下端を決められなくなりました。今は、数字の下端も枠の位置や大きさと一緒に探しています（図の水色の線）。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">どこを見て判定しているか</h3>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>枠を当てはめた結果を、実際の画像に重ねたものです。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:image {"sizeSlug":"large"} -->
+<figure class="wp-block-image size-large"><img src="https://survivor2026fire.com/wp-content/uploads/2026/12/overview_20261202_131157_770.png" alt="判定に使っている位置"/><figcaption class="wp-element-caption">判定に使っている位置</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li><strong>赤く塗った枠</strong>：点灯と判定したセグメント</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li><strong>灰色の枠</strong>：消灯と判定したセグメント</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li><strong>青い枠</strong>：数字の内側。ここが暗いときは、枠の位置がずれているとみなして点数を下げる</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li><strong>緑の枠</strong>：小数点の候補 3 か所。一番濃い 1 か所を小数点とする</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li><strong>ピンク・黄・橙の枠</strong>：マイナス符号、DC 記号、AC 記号</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li><strong>水色の枠（右下）</strong>：mV の「m」。あれば mV、なければ V</li>
+<!-- /wp:list-item -->
+</ul>
+<!-- /wp:list -->
+
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">7 セグメントの判定</h3>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>右端の桁を拡大したものです。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:image {"sizeSlug":"large"} -->
+<figure class="wp-block-image size-large"><img src="https://survivor2026fire.com/wp-content/uploads/2026/12/segments_20261202_131157_770.png" alt="7セグメントの判定"/><figcaption class="wp-element-caption">7セグメントの判定</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:paragraph -->
+<p>各セグメントの位置で、暗い画素の割合を測ります。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>50% 以上なら点灯</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>30〜62% のセグメントがあれば、表示が切り替わる途中の画像とみなして、その画像は使わない</li>
+<!-- /wp:list-item -->
+</ul>
+<!-- /wp:list -->
+
+<!-- wp:paragraph -->
+<p>セグメントは a〜g の 7 本ありますが、一番下の横棒（d）は使っていません。最初の筐体では、d が液晶の縁の影に隠れて見えにくかったためです。残りの 6 本の組み合わせでも、0〜9 はすべて区別できます。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">誤った値を出さないための確認</h3>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>1 枚の画像を読んだあと、次の場合は結果を捨てます。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>先頭の桁が 0〜4 以外（このテスターは最大 4199 なので、先頭は 0〜4 しか出ない）</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>どの数字にも当てはまらないセグメントの組み合わせがある</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>小数点が見つからない、または 2 か所以上ある</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>中間の濃さのセグメントがある</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>マイナス符号や「m」を調べる位置が、画面からはみ出している</li>
+<!-- /wp:list-item -->
+</ul>
+<!-- /wp:list -->
+
+<!-- wp:paragraph -->
+<p>さらに、同じ値が 3 回続けて読めたときだけ「確定」とし、受信機に送ります。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:code -->
+<pre class="wp-block-code"><code class="language-cpp">// 同じ内容が STABLE_COUNT 回（初期値 3）続いたら確定
+if (key[0] &amp;&amp; strcmp(key, lastKey) == 0) count++;
+else count = key[0] ? 1 : 0;
+if (key[0] &amp;&amp; count &gt;= STABLE_COUNT) {
+  // confirmed（確定値）を更新
+}</code></pre>
+<!-- /wp:code -->
+
+<!-- wp:separator -->
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+<!-- /wp:separator -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">受信機（ブレッドボード）</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>受信機は、今回はブレッドボードに組んだままです。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>【写真：ブレッドボードの受信機と OLED 表示】</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:table -->
+<figure class="wp-block-table"><table><thead><tr><th>OLED</th><th>XIAO ESP32C3</th></tr></thead><tbody><tr><td>VCC</td><td>3V3</td></tr><tr><td>GND</td><td>GND</td></tr><tr><td>SDA</td><td>D4</td></tr><tr><td>SCL</td><td>D5</td></tr></tbody></table></figure>
+<!-- /wp:table -->
+
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">ESP-NOW で 0.1 秒ごとに送る</h3>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>送信機は、読み取りとは別に 0.1 秒ごとに、その時点の確定値を送っています。読み取りのたびに送ると、読み取りに時間がかかったときに送信の間隔が空き、受信機が「途絶えた」と判断してしまうためです。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:code -->
+<pre class="wp-block-code"><code class="language-cpp">void loop() {
+  static uint32_t lastSend = 0;
+  if (millis() - lastSend &gt;= 100) {   // 0.1 秒ごと
+    lastSend = millis();
+    sendHudPacket();                  // 最新の確定値をブロードキャスト
+  }
+}</code></pre>
+<!-- /wp:code -->
+
+<!-- wp:paragraph -->
+<p>送るデータには、確定値の文字列（例：<code>-09.18</code>）、単位、AC/DC のほかに、「確定値が最後に読めてから何ミリ秒たったか」を入れています。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">受信機の表示</h3>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>受信機は、送信機が使っているチャンネルを知らないので、受信できるまで 1〜13ch を順に切り替えて探します。受信できたら、送信機がデータに入れて知らせてくるチャンネルに合わせます。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>古い値を今の値と見間違えないように、表示を次のように変えています。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:table -->
+<figure class="wp-block-table"><table><thead><tr><th>表示</th><th>意味</th></tr></thead><tbody><tr><td>数値</td><td>確定値（1.5 秒以上更新がないと点滅し、上段に「OLD 2.3s」のように経過時間を出す）</td></tr><tr><td>WAIT</td><td>送信機とはつながっているが、まだ一度も値が確定していない</td></tr><tr><td>---- と LOST</td><td>5 秒以上、確定値が更新されていない</td></tr><tr><td>NO LINK</td><td>送信機からの電波が 2 秒届いていない</td></tr><tr><td>上段の NG</td><td>直前の読み取りが失敗した</td></tr></tbody></table></figure>
+<!-- /wp:table -->
+
+<!-- wp:paragraph -->
+<p>「LOST」が出ているときは、通信は届いています。送信機が液晶を読めていない状態です。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:separator -->
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+<!-- /wp:separator -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">現状と次回</h2>
+<!-- /wp:heading -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>液晶をミラー越しに撮る形にして、筐体を薄くしました。</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>照明は、白い円筒に LED を差し込む形にして、反射を抑えられる見込みが立ちました。</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>受信機はブレッドボードのままですが、OLED に値が出るところまで動いています。</li>
+<!-- /wp:list-item -->
+</ul>
+<!-- /wp:list -->
+
+<!-- wp:paragraph -->
+<p>残っている課題です。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li><strong>読み取りの速さ</strong>：一度読めたあとは、前回の位置の近くだけを探します。しかし、一度も読めていない状態から位置を探すと、今の版では 1 回 3 秒以上かかります。ここを短くします。</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li><strong>電源</strong>：送信機は 4 ピンの端子から 5V を入れる形にし、持ち歩けるように電池を組み込みます。</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li><strong>受信機</strong>：ブレッドボードから、目の前に置ける形にします。</li>
+<!-- /wp:list-item -->
+</ul>
+<!-- /wp:list -->
+
+<!-- wp:paragraph -->
+<p>コード一式と開発の経緯は GitHub に置いています。【リンク】</p>
+<!-- /wp:paragraph -->

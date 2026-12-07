@@ -1,0 +1,27 @@
+// ネットワーク設定（ここだけ書き換える）
+#pragma once
+
+// 自宅などの 2.4GHz Wi-Fi（5GHz は不可）
+#define WIFI_SSID   "your-ssid"
+#define WIFI_PASS   "your-password"
+
+// mDNS 名: http://testercam.local/
+#define HOSTNAME    "testercam"
+
+// 上記 Wi-Fi に接続できなかった場合の AP モード（http://192.168.4.1/）
+#define AP_SSID     "TesterCam"
+#define AP_PASS     "testercam"   // 8文字以上
+
+#define WIFI_CONNECT_TIMEOUT_MS 15000
+
+// ---------------- TesterHUD 追加設定 ----------------
+// 1: 上記 Wi-Fi に接続（失敗時は AP）し、カメラサーバー（調整用）も動かす
+// 0: Wi-Fi に接続しない。ESP-NOW 送信のみ（屋外・バッテリー運用向け、起動が速い）
+#define USE_WEB_SERVER   1
+
+// ESP-NOW のチャンネル（USE_WEB_SERVER=0 と AP モードのとき使用）。
+// 自宅 Wi-Fi 接続時はルーターのチャンネルになる。受信側（XIAO）は自動で追従する。
+#define ESPNOW_CHANNEL   1
+
+// 同じ読み取り値がこの回数連続したら確定（誤読対策。小さくすると応答が速いが誤読リスク増）
+#define STABLE_COUNT     3
